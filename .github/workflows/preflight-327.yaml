@@ -1,0 +1,103 @@
+name: Issue 327 preflight
+
+on:
+  push:
+    branches: [preflight/327-validation]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x, 22.x]
+
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          ref: fix/327-projected-actor-arrays
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Verify contribution and base
+        run: |
+          test "$(git rev-parse HEAD)" = 3a25c6e849d74a8f4c8b85af53d2ce4c78888ded
+          test "$(git rev-parse HEAD^)" = 4c30277a2caac79f0435999c0de77045eb5b0627
+          git log -2 --format='%H %s'
+
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --audit
+
+      - name: Audit signatures
+        run: npm audit signatures
+
+      - name: Build development version
+        run: npm run build:devel
+
+      - name: Run regression tests
+        run: npm test
+
+      - name: Run linter
+        run: npm run lint
+
+      - name: Assert correct formatting
+        run: |
+          npm run format:fix
+          if [[ -n $(git status -s) ]] ; then
+             echo "Badly formatted code. Running 'npm run format:fix' leaves repository in a modified state."
+             git status -s
+             git diff
+             exit 1
+          fi
+
+      - name: Build release version
+        run: npm run build:release
+
+
+  codeql:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          ref: fix/327-projected-actor-arrays
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Verify contribution and base
+        run: |
+          test "$(git rev-parse HEAD)" = 3a25c6e849d74a8f4c8b85af53d2ce4c78888ded
+          test "$(git rev-parse HEAD^)" = 4c30277a2caac79f0435999c0de77045eb5b0627
+          git log -2 --format='%H %s'
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          upload: never
+          output: ${{ runner.temp }}/sarif
+      - name: Check scan output
+        env:
+          SARIF_DIR: ${{ runner.temp }}/sarif
+        run: |
+          test -n "$(find "$SARIF_DIR" -type f -name '*.sarif' -print -quit)"
+          jq -s '[.[].runs[].results[]?] | group_by(.ruleId) | map({rule: .[0].ruleId, total: length})' "$SARIF_DIR"/*.sarif
+          jq -se 'all(.[].runs[].results[]?; all(.locations[]?; (.physicalLocation.artifactLocation.uri // "") | test("(^|/)(normalize_actor_arrays\\.mjs|ActorActorDocument\\.ts|intel-actors\\.test\\.cjs|sanity_check\\.yaml)$") | not))' "$SARIF_DIR"/*.sarif
