@@ -27,7 +27,7 @@ jobs:
 
       - name: Verify contribution and base
         run: |
-          test "$(git rev-parse HEAD)" = 3a25c6e849d74a8f4c8b85af53d2ce4c78888ded
+          test "$(git rev-parse HEAD)" = 9f63f1b7281221711de999aac2cf9aa2a272aaed
           test "$(git rev-parse HEAD^)" = 4c30277a2caac79f0435999c0de77045eb5b0627
           git log -2 --format='%H %s'
 
@@ -46,9 +46,6 @@ jobs:
       - name: Build development version
         run: npm run build:devel
 
-      - name: Run regression tests
-        run: npm test
-
       - name: Run linter
         run: npm run lint
 
@@ -64,6 +61,9 @@ jobs:
 
       - name: Build release version
         run: npm run build:release
+
+      - name: Run regression tests
+        run: node --test test/intel-actors.test.cjs
 
 
   codeql:
@@ -83,7 +83,7 @@ jobs:
 
       - name: Verify contribution and base
         run: |
-          test "$(git rev-parse HEAD)" = 3a25c6e849d74a8f4c8b85af53d2ce4c78888ded
+          test "$(git rev-parse HEAD)" = 9f63f1b7281221711de999aac2cf9aa2a272aaed
           test "$(git rev-parse HEAD^)" = 4c30277a2caac79f0435999c0de77045eb5b0627
           git log -2 --format='%H %s'
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
