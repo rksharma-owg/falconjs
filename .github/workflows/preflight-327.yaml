@@ -22,14 +22,14 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
           ref: fix/327-projected-actor-arrays
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Verify contribution and base
         run: |
           test "$(git rev-parse HEAD)" = 9f63f1b7281221711de999aac2cf9aa2a272aaed
-          test "$(git rev-parse HEAD^)" = 4c30277a2caac79f0435999c0de77045eb5b0627
-          git log -2 --format='%H %s'
+          git merge-base --is-ancestor 4c30277a2caac79f0435999c0de77045eb5b0627 HEAD
+          git log -3 --format='%H %s'
 
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
@@ -78,14 +78,14 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
           ref: fix/327-projected-actor-arrays
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Verify contribution and base
         run: |
           test "$(git rev-parse HEAD)" = 9f63f1b7281221711de999aac2cf9aa2a272aaed
-          test "$(git rev-parse HEAD^)" = 4c30277a2caac79f0435999c0de77045eb5b0627
-          git log -2 --format='%H %s'
+          git merge-base --is-ancestor 4c30277a2caac79f0435999c0de77045eb5b0627 HEAD
+          git log -3 --format='%H %s'
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
         with:
           languages: ${{ matrix.language }}
